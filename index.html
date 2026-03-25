@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IIMK PM Companion — Your AI Study Partner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=JetBrains+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+/* ── TOKENS ─────────────────────────────────── */
+:root {
+  --ink:   #0d0e12;
+  --paper: #f5f0e8;
+  --cream: #ede8db;
+  --gold:  #c9a84c;
+  --gold2: #e8c96a;
+  --rust:  #c0533a;
+  --teal:  #2c7a6e;
+  --muted: #6b6457;
+  --line:  rgba(201,168,76,0.25);
+  --card:  rgba(255,253,245,0.06);
+  --glow:  0 0 40px rgba(201,168,76,0.15);
+  --r:     12px;
+  --font-display: 'Playfair Display', serif;
+  --font-body:    'DM Sans', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+}
+
+/* ── RESET ───────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:#0d0e12;
+  color:var(--paper);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── BACKGROUND TEXTURE ──────────────────────── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(201,168,76,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(44,122,110,0.07) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%230d0e12'/%3E%3Crect width='1' height='1' fill='%23ffffff08'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;
+}
+
+/* ── LAYOUT ──────────────────────────────────── */
+.app{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* ── SIDEBAR ─────────────────────────────────── */
+.sidebar{
+  width:72px;background:rgba(13,14,18,0.95);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px 0;gap:6px;position:fixed;
+  top:0;left:0;bottom:0;z-index:100;
+  backdrop-filter:blur(20px);
+  transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+.sidebar.open{width:220px}
+.sidebar-logo{
+  width:40px;height:40px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:700;color:var(--ink);font-size:16px;
+  margin-bottom:16px;flex-shrink:0;cursor:pointer;
+}
+.nav-item{
+  width:calc(100% - 16px);height:44px;
+  border-radius:10px;display:flex;align-items:center;
+  gap:12px;padding:0 12px;cursor:pointer;
+  color:var(--muted);font-size:13px;font-weight:500;
+  transition:all .2s;white-space:nowrap;overflow:hidden;
+  border:1px solid transparent;
+}
+.nav-item:hover{color:var(--gold);background:rgba(201,168,76,0.08);border-color:var(--line)}
+.nav-item.active{color:var(--gold);background:rgba(201,168,76,0.12);border-color:rgba(201,168,76,0.3)}
+.nav-icon{font-size:18px;flex-shrink:0;width:20px;text-align:center}
+.nav-label{opacity:0;transition:opacity .2s}
+.sidebar.open .nav-label{opacity:1}
+.sidebar-toggle{
+  margin-top:auto;width:calc(100% - 16px);height:36px;
+  border-radius:8px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:12px;font-family:var(--font-body);transition:all .2s;
+  overflow:hidden;white-space:nowrap;
+}
+.sidebar-toggle:hover{color:var(--paper);border-color:var(--gold)}
+.toggle-label{opacity:0;transition:opacity .2s;font-size:11px}
+.sidebar.open .toggle-label{opacity:1}
+
+/* ── MAIN CONTENT ────────────────────────────── */
+.main{
+  margin-left:72px;flex:1;
+  padding:28px 32px;
+  transition:margin-left .3s cubic-bezier(.4,0,.2,1);
+  min-height:100vh;
+}
+.sidebar.open ~ .main{margin-left:220px}
+
+/* ── TOPBAR ──────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;
+}
+.topbar-left h1{
+  font-family:var(--font-display);font-size:22px;
+  font-weight:700;letter-spacing:-.3px;
+}
+.topbar-left span{
+  font-size:12px;color:var(--muted);
+  font-family:var(--font-mono);display:block;margin-top:2px;
+}
+.topbar-right{display:flex;gap:10px;align-items:center}
+.chip{
+  padding:6px 14px;border-radius:20px;font-size:12px;
+  font-family:var(--font-mono);border:1px solid var(--line);
+  color:var(--muted);cursor:pointer;transition:all .2s;
+}
+.chip:hover{color:var(--gold);border-color:rgba(201,168,76,0.4)}
+.chip.active-chip{
+  background:rgba(201,168,76,0.15);color:var(--gold);
+  border-color:rgba(201,168,76,0.4);
+}
+#apiStatusDot{
+  width:8px;height:8px;border-radius:50%;
+  background:#555;display:inline-block;margin-right:6px;
+  transition:background .3s;
+}
+#apiStatusDot.connected{background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,0.5)}
+
+/* ── SECTION PANELS ──────────────────────────── */
+.panel{display:none;animation:fadeUp .4s ease both}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── GRID CARDS ──────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{
+  background:rgba(255,253,245,0.04);
+  border:1px solid var(--line);
+  border-radius:var(--r);padding:20px;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.card:hover{border-color:rgba(201,168,76,0.35);box-shadow:var(--glow)}
+.card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(201,168,76,0.04),transparent);
+  pointer-events:none;
+}
+.card-icon{font-size:24px;margin-bottom:12px}
+.card-label{font-size:11px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.card-val{font-size:28px;font-family:var(--font-display);font-weight:700;color:var(--paper)}
+.card-sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ── SECTION TITLE ───────────────────────────── */
+.section-title{
+  font-family:var(--font-display);font-size:18px;
+  font-weight:700;margin-bottom:16px;display:flex;
+  align-items:center;gap:10px;
+}
+.section-title::after{
+  content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,var(--line),transparent);
+}
+
+/* ── CHAT ────────────────────────────────────── */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 160px);gap:0}
+.chat-header{
+  padding:16px 20px;background:rgba(255,253,245,0.04);
+  border:1px solid var(--line);border-radius:var(--r) var(--r) 0 0;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.chat-header-left{display:flex;align-items:center;gap:12px}
+.chat-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--teal));
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+}
+.chat-name{font-weight:600;font-size:14px}
+.chat-status{font-size:11px;color:var(--teal);font-family:var(--font-mono)}
+.chat-modes{display:flex;gap:6px}
+.mode-btn{
+  padding:5px 12px;border-radius:16px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);font-size:11px;
+  font-family:var(--font-mono);cursor:pointer;transition:all .2s;
+}
+.mode-btn:hover,.mode-btn.active{
+  background:rgba(201,168,76,0.12);color:var(--gold);border-color:rgba(201,168,76,0.35);
+}
+.chat-messages{
+  flex:1;overflow-y:auto;padding:20px;
+  background:rgba(13,14,18,0.5);border-left:1px solid var(--line);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:16px;
+}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+.msg{display:flex;gap:10px;animation:fadeUp .3s ease}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.msg.ai .msg-avatar{background:linear-gradient(135deg,var(--gold),var(--teal))}
+.msg.user .msg-avatar{background:rgba(201,168,76,0.2);font-size:12px}
+.msg-bubble{
+  max-width:72%;padding:12px 16px;border-radius:14px;
+  font-size:13.5px;line-height:1.65;
+}
+.msg.ai .msg-bubble{
+  background:rgba(255,253,245,0.06);border:1px solid var(--line);
+  border-bottom-left-radius:4px;
+}
+.msg.user .msg-bubble{
+  background:linear-gradient(135deg,rgba(201,168,76,0.2),rgba(201,168,76,0.12));
+  border:1px solid rgba(201,168,76,0.3);border-bottom-right-radius:4px;
+}
+.msg-bubble p{margin-bottom:8px}
+.msg-bubble p:last-child{margin-bottom:0}
+.msg-bubble strong{color:var(--gold2)}
+.msg-bubble ul{padding-left:18px;margin:6px 0}
+.msg-bubble li{margin-bottom:4px}
+.msg-bubble .tag{
+  display:inline-block;padding:2px 8px;border-radius:4px;
+  font-size:11px;font-family:var(--font-mono);margin:2px;
+  background:rgba(201,168,76,0.15);color:var(--gold);
+}
+.typing{display:flex;gap:4px;align-items:center;padding:8px 0}
+.typing span{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--gold);opacity:.5;
+  animation:bounce 1.2s infinite;
+}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-area{
+  padding:16px;background:rgba(255,253,245,0.04);
+  border:1px solid var(--line);border-top:none;
+  border-radius:0 0 var(--r) var(--r);
+}
+.quick-prompts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.qp{
+  padding:5px 12px;border-radius:16px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);font-size:11px;
+  cursor:pointer;transition:all .2s;white-space:nowrap;
+}
+.qp:hover{color:var(--gold);border-color:rgba(201,168,76,0.4);background:rgba(201,168,76,0.06)}
+.chat-row{display:flex;gap:10px}
+.chat-input{
+  flex:1;background:rgba(13,14,18,0.6);
+  border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;color:var(--paper);font-family:var(--font-body);
+  font-size:14px;resize:none;outline:none;transition:border-color .2s;
+  min-height:48px;max-height:120px;
+}
+.chat-input:focus{border-color:rgba(201,168,76,0.5)}
+.chat-input::placeholder{color:var(--muted)}
+.send-btn{
+  width:48px;height:48px;border-radius:10px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border:none;cursor:pointer;font-size:18px;
+  transition:all .2s;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.send-btn:hover{transform:scale(1.05);box-shadow:0 4px 20px rgba(201,168,76,0.4)}
+.send-btn:active{transform:scale(.97)}
+
+/* ── ASSIGNMENTS ─────────────────────────────── */
+.assign-form{
+  background:rgba(255,253,245,0.04);border:1px solid var(--line);
+  border-radius:var(--r);padding:20px;margin-bottom:20px;
+}
+.form-row{display:flex;gap:12px;flex-wrap:wrap}
+.form-field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:160px}
+.form-label{font-size:11px;font-family:var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.form-input,.form-select{
+  background:rgba(13,14,18,0.6);border:1px solid var(--line);
+  border-radius:8px;padding:10px 14px;color:var(--paper);
+  font-family:var(--font-body);font-size:13px;outline:none;
+  transition:border-color .2s;
+}
+.form-input:focus,.form-select:focus{border-color:rgba(201,168,76,0.5)}
+.form-select option{background:#1a1b22}
+.btn{
+  padding:10px 20px;border-radius:8px;cursor:pointer;
+  font-family:var(--font-body);font-size:13px;font-weight:500;
+  border:none;transition:all .2s;display:flex;align-items:center;gap:6px;
+}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ink)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(201,168,76,0.3)}
+.btn-outline{
+  background:transparent;color:var(--muted);
+  border:1px solid var(--line);
+}
+.btn-outline:hover{color:var(--paper);border-color:rgba(201,168,76,0.4)}
+.btn-danger{background:rgba(192,83,58,0.2);color:var(--rust);border:1px solid rgba(192,83,58,0.3)}
+.btn-danger:hover{background:rgba(192,83,58,0.3)}
+.assign-list{display:flex;flex-direction:column;gap:10px}
+.assign-item{
+  background:rgba(255,253,245,0.04);border:1px solid var(--line);
+  border-radius:10px;padding:16px;display:flex;align-items:center;gap:14px;
+  transition:all .2s;
+}
+.assign-item:hover{border-color:rgba(201,168,76,0.25)}
+.assign-item.done{opacity:.5}
+.assign-check{
+  width:22px;height:22px;border-radius:6px;border:2px solid var(--line);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:12px;transition:all .2s;flex-shrink:0;
+}
+.assign-check.checked{background:var(--teal);border-color:var(--teal)}
+.assign-info{flex:1}
+.assign-title{font-size:14px;font-weight:500;margin-bottom:4px}
+.assign-meta{display:flex;gap:10px;flex-wrap:wrap}
+.badge{
+  padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--font-mono);
+}
+.badge-due{background:rgba(192,83,58,0.2);color:var(--rust)}
+.badge-type{background:rgba(201,168,76,0.15);color:var(--gold)}
+.badge-prog{background:rgba(44,122,110,0.2);color:var(--teal)}
+.assign-actions{display:flex;gap:6px}
+.progress-bar-wrap{margin-top:10px;background:rgba(255,253,245,0.06);border-radius:4px;height:4px}
+.progress-bar{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--gold),var(--teal));transition:width .4s}
+
+/* ── NOTES / LIVE CLASS ─────────────────────── */
+.live-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;background:rgba(255,253,245,0.04);
+  border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px;
+}
+.live-indicator{display:flex;align-items:center;gap:8px;font-size:13px}
+.live-dot{
+  width:10px;height:10px;border-radius:50%;background:#ef4444;
+  animation:pulse 1.5s infinite;
+}
+.live-dot.inactive{background:var(--muted);animation:none}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.2)}}
+.live-timer{font-family:var(--font-mono);font-size:18px;font-weight:500;color:var(--gold)}
+.notes-grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.notes-editor-wrap{
+  background:rgba(13,14,18,0.5);border:1px solid var(--line);
+  border-radius:var(--r);display:flex;flex-direction:column;
+}
+.editor-toolbar{
+  padding:12px 16px;border-bottom:1px solid var(--line);
+  display:flex;gap:6px;flex-wrap:wrap;
+}
+.tool-btn{
+  padding:5px 10px;border-radius:6px;border:1px solid var(--line);
+  background:transparent;color:var(--muted);font-size:12px;
+  cursor:pointer;transition:all .2s;
+}
+.tool-btn:hover{color:var(--gold);border-color:rgba(201,168,76,0.4)}
+#liveNotes{
+  flex:1;background:transparent;border:none;
+  color:var(--paper);font-family:var(--font-mono);font-size:13px;
+  line-height:1.7;padding:20px;resize:none;outline:none;
+  min-height:400px;
+}
+.notes-sidebar-panel{display:flex;flex-direction:column;gap:14px}
+.summary-box{
+  background:rgba(255,253,245,0.04);border:1px solid var(--line);
+  border-radius:var(--r);padding:16px;
+}
+.summary-box h4{font-size:13px;color:var(--gold);margin-bottom:10px;font-family:var(--font-mono)}
+.summary-content{font-size:12.5px;color:var(--muted);line-height:1.65;white-space:pre-wrap}
+.ai-summary-btn{
+  width:100%;padding:10px;border-radius:8px;margin-top:12px;
+  background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.3);
+  color:var(--gold);cursor:pointer;font-size:12px;font-family:var(--font-mono);
+  transition:all .2s;
+}
+.ai-summary-btn:hover{background:rgba(201,168,76,0.2)}
+
+/* ── PREP / RECAP ────────────────────────────── */
+.prep-form{
+  background:rgba(255,253,245,0.04);border:1px solid var(--line);
+  border-radius:var(--r);padding:24px;margin-bottom:20px;
+}
+.prep-output{
+  background:rgba(13,14,18,0.5);border:1px solid var(--line);
+  border-radius:var(--r);padding:24px;min-height:200px;
+  font-size:13.5px;line-height:1.7;
+}
+.prep-output p{margin-bottom:12px}
+.prep-output h3{
+  font-family:var(--font-display);color:var(--gold);
+  margin:16px 0 8px;font-size:16px;
+}
+.prep-output ul{padding-left:20px;margin:8px 0}
+.prep-output li{margin-bottom:6px}
+
+/* ── FLASHCARDS ──────────────────────────────── */
+.flashcard-area{
+  display:flex;flex-direction:column;align-items:center;gap:24px;
+  padding:32px;
+}
+.flashcard{
+  width:100%;max-width:560px;height:240px;
+  perspective:1000px;cursor:pointer;
+}
+.flashcard-inner{
+  width:100%;height:100%;
+  transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1);
+  position:relative;
+}
+.flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}
+.flashcard-front,.flashcard-back{
+  position:absolute;inset:0;backface-visibility:hidden;
+  border-radius:var(--r);padding:28px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;
+}
+.flashcard-front{
+  background:linear-gradient(135deg,rgba(201,168,76,0.12),rgba(201,168,76,0.04));
+  border:1px solid rgba(201,168,76,0.3);
+}
+.flashcard-back{
+  background:linear-gradient(135deg,rgba(44,122,110,0.12),rgba(44,122,110,0.04));
+  border:1px solid rgba(44,122,110,0.3);
+  transform:rotateY(180deg);
+}
+.fc-tag{font-size:10px;font-family:var(--font-mono);color:var(--muted);margin-bottom:12px;text-transform:uppercase}
+.fc-text{font-size:17px;font-family:var(--font-display);font-weight:500;line-height:1.5}
+.fc-hint{font-size:11px;color:var(--muted);margin-top:12px;font-family:var(--font-mono)}
+.fc-nav{display:flex;gap:16px;align-items:center}
+.fc-counter{font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.fc-btn{
+  width:40px;height:40px;border-radius:50%;
+  background:rgba(255,253,245,0.06);border:1px solid var(--line);
+  color:var(--paper);cursor:pointer;font-size:16px;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;
+}
+.fc-btn:hover{border-color:rgba(201,168,76,0.4);color:var(--gold)}
+
+/* ── SETTINGS ────────────────────────────────── */
+.settings-section{
+  background:rgba(255,253,245,0.04);border:1px solid var(--line);
+  border-radius:var(--r);padding:24px;margin-bottom:16px;
+}
+.settings-section h3{
+  font-family:var(--font-mono);font-size:12px;color:var(--gold);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;
+}
+.setting-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid rgba(255,253,245,0.05);
+}
+.setting-row:last-child{border-bottom:none}
+.setting-info{font-size:13px}
+.setting-info span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.api-key-input{
+  width:300px;background:rgba(13,14,18,0.6);border:1px solid var(--line);
+  border-radius:8px;padding:9px 14px;color:var(--paper);
+  font-family:var(--font-mono);font-size:12px;outline:none;
+  transition:border-color .2s;
+}
+.api-key-input:focus{border-color:rgba(201,168,76,0.5)}
+.toggle-switch{
+  width:44px;height:24px;border-radius:12px;background:rgba(255,253,245,0.1);
+  border:1px solid var(--line);cursor:pointer;position:relative;transition:all .2s;
+}
+.toggle-switch.on{background:var(--teal);border-color:var(--teal)}
+.toggle-switch::after{
+  content:'';width:18px;height:18px;border-radius:50%;
+  background:var(--paper);position:absolute;top:2px;left:2px;
+  transition:transform .2s;
+}
+.toggle-switch.on::after{transform:translateX(20px)}
+
+/* ── PROGRESS / DASHBOARD ────────────────────── */
+.progress-ring-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.progress-ring{transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(255,253,245,0.08);stroke-width:6}
+.ring-fill{fill:none;stroke:url(#goldGrad);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.ring-text{font-family:var(--font-display);font-size:18px;fill:var(--paper)}
+.ring-sub{font-family:var(--font-mono);font-size:10px;fill:var(--muted)}
+.timeline{display:flex;flex-direction:column;gap:0}
+.timeline-item{
+  display:flex;gap:14px;padding-bottom:20px;position:relative;
+}
+.timeline-item:last-child{padding-bottom:0}
+.timeline-item:not(:last-child)::after{
+  content:'';position:absolute;left:11px;top:24px;bottom:0;
+  width:1px;background:var(--line);
+}
+.tl-dot{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  border:2px solid var(--line);display:flex;align-items:center;
+  justify-content:center;font-size:10px;background:var(--ink);z-index:1;
+}
+.tl-dot.done{border-color:var(--teal);color:var(--teal)}
+.tl-dot.current{border-color:var(--gold);color:var(--gold);animation:ring-pulse 2s infinite}
+@keyframes ring-pulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0.4)}50%{box-shadow:0 0 0 8px rgba(201,168,76,0)}}
+.tl-info{flex:1}
+.tl-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.tl-date{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+
+/* ── TOAST ───────────────────────────────────── */
+#toast{
+  position:fixed;bottom:24px;right:24px;z-index:9999;
+  display:flex;flex-direction:column;gap:8px;
+}
+.toast-item{
+  padding:12px 18px;border-radius:10px;font-size:13px;
+  border:1px solid var(--line);backdrop-filter:blur(20px);
+  background:rgba(13,14,18,0.9);animation:slideIn .3s ease;
+  display:flex;align-items:center;gap:8px;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+.toast-item.success{border-color:rgba(74,222,128,0.4)}
+.toast-item.info{border-color:rgba(201,168,76,0.4)}
+.toast-item.error{border-color:rgba(192,83,58,0.4)}
+
+/* ── SCROLLBAR ───────────────────────────────── */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+/* ── WELCOME SCREEN ──────────────────────────── */
+.welcome-banner{
+  background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(44,122,110,0.08));
+  border:1px solid var(--line);border-radius:var(--r);
+  padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden;
+}
+.welcome-banner::after{
+  content:'IIM KOZHIKODE';
+  position:absolute;right:-20px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-display);font-size:80px;font-weight:700;
+  color:rgba(201,168,76,0.05);white-space:nowrap;pointer-events:none;
+  letter-spacing:-2px;
+}
+.welcome-banner h2{
+  font-family:var(--font-display);font-size:26px;margin-bottom:6px;
+}
+.welcome-banner p{font-size:14px;color:var(--muted);max-width:500px;line-height:1.6}
+.banner-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-family:var(--font-mono);color:var(--teal);
+  padding:4px 10px;background:rgba(44,122,110,0.1);border-radius:4px;
+  margin-bottom:12px;
+}
+.frameworks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:16px}
+.framework-tag{
+  padding:8px 12px;border-radius:8px;border:1px solid var(--line);
+  font-size:12px;font-family:var(--font-mono);color:var(--muted);
+  text-align:center;cursor:pointer;transition:all .2s;
+}
+.framework-tag:hover{color:var(--gold);border-color:rgba(201,168,76,0.4);background:rgba(201,168,76,0.06)}
+
+/* ── RESPONSIVE ──────────────────────────────── */
+@media(max-width:768px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .notes-grid{grid-template-columns:1fr}
+  .main{padding:16px}
+  .api-key-input{width:200px}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═════════════════════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo" onclick="toggleSidebar()">PM</div>
+
+  <div class="nav-item active" onclick="showPanel('dashboard')">
+    <span class="nav-icon">🏠</span><span class="nav-label">Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('chat')">
+    <span class="nav-icon">🤖</span><span class="nav-label">AI Mentor</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('prep')">
+    <span class="nav-icon">📚</span><span class="nav-label">Pre-Class Prep</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('live')">
+    <span class="nav-icon">🔴</span><span class="nav-label">Live Class</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('assignments')">
+    <span class="nav-icon">📋</span><span class="nav-label">Assignments</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('flashcards')">
+    <span class="nav-icon">🃏</span><span class="nav-label">Flashcards</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('frameworks')">
+    <span class="nav-icon">🧩</span><span class="nav-label">PM Frameworks</span>
+  </div>
+  <div class="nav-item" onclick="showPanel('settings')">
+    <span class="nav-icon">⚙️</span><span class="nav-label">Settings</span>
+  </div>
+
+  <button class="sidebar-toggle" onclick="toggleSidebar()">
+    <span id="toggleArrow">›</span>
+    <span class="toggle-label">Collapse</span>
+  </button>
+</aside>
+
+<!-- ═══ MAIN ════════════════════════════════════ -->
+<main class="main" id="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1 id="panelTitle">Dashboard</h1>
+      <span id="panelSub">PGPEX Product Management · IIM Kozhikode</span>
+    </div>
+    <div class="topbar-right">
+      <div class="chip" id="apiStatusChip" onclick="showPanel('settings')">
+        <span id="apiStatusDot"></span>Groq API
+      </div>
+      <div class="chip active-chip" id="dateChip"></div>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="welcome-banner">
+      <div class="banner-tag">🎓 PGPEX · Product Management Program</div>
+      <h2>Welcome back, PM Scholar 👋</h2>
+      <p>Your AI-powered companion for IIM Kozhikode's PM course. From live class notes to capstone prep — everything in one place.</p>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:20px" id="statsGrid">
+      <div class="card">
+        <div class="card-icon">📋</div>
+        <div class="card-label">Assignments</div>
+        <div class="card-val" id="statAssign">0</div>
+        <div class="card-sub">pending this week</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔥</div>
+        <div class="card-label">Study Streak</div>
+        <div class="card-val" id="statStreak">1</div>
+        <div class="card-sub">days in a row</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">📝</div>
+        <div class="card-label">Notes Saved</div>
+        <div class="card-val" id="statNotes">0</div>
+        <div class="card-sub">class sessions</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px">
+      <div>
+        <div class="section-title">📅 Course Timeline</div>
+        <div class="card">
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">⚡ Quick Actions</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="card" style="cursor:pointer" onclick="showPanel('chat')">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:24px">🤖</span>
+              <div>
+                <div style="font-weight:600;font-size:14px;margin-bottom:3px">Ask AI Mentor</div>
+                <div style="font-size:12px;color:var(--muted)">Get help with any PM concept, framework or case</div>
+              </div>
+              <span style="margin-left:auto;color:var(--muted)">›</span>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showPanel('prep')">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:24px">📚</span>
+              <div>
+                <div style="font-weight:600;font-size:14px;margin-bottom:3px">Pre-Class Recap</div>
+                <div style="font-size:12px;color:var(--muted)">Generate study notes before your next session</div>
+              </div>
+              <span style="margin-left:auto;color:var(--muted)">›</span>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="showPanel('live')">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:24px">🔴</span>
+              <div>
+                <div style="font-weight:600;font-size:14px;margin-bottom:3px">Start Live Class Mode</div>
+                <div style="font-size:12px;color:var(--muted)">Record notes + get AI summary in real-time</div>
+              </div>
+              <span style="margin-left:auto;color:var(--muted)">›</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">🧩 PM Frameworks at a Glance</div>
+    <div class="frameworks-grid" id="frameworksGrid"></div>
+  </div>
+
+  <!-- ── AI MENTOR CHAT ── -->
+  <div class="panel" id="panel-chat">
+    <div class="chat-wrap">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <div class="chat-avatar">🤖</div>
+          <div>
+            <div class="chat-name">Arya — Your PM Mentor</div>
+            <div class="chat-status" id="chatStatus">● Ready · IIM Kozhikode PM Course</div>
+          </div>
+        </div>
+        <div class="chat-modes">
+          <button class="mode-btn active" id="modeGeneral" onclick="setMode('general')">💬 General</button>
+          <button class="mode-btn" id="modeAssign" onclick="setMode('assignment')">📋 Assignment</button>
+          <button class="mode-btn" id="modeCase" onclick="setMode('case')">🔍 Case Study</button>
+          <button class="mode-btn" id="modeInterview" onclick="setMode('interview')">🎯 PM Interview</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg ai">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">
+            <p>👋 <strong>Namaste! I'm Arya, your AI PM Mentor for IIM Kozhikode.</strong></p>
+            <p>I'm here to help you ace your Product Management course. I can:</p>
+            <ul>
+              <li>Explain PM frameworks (RICE, AARRR, Jobs-to-be-Done, etc.)</li>
+              <li>Help with assignments & capstone projects</li>
+              <li>Prep you before class with recaps</li>
+              <li>Summarize your live class notes</li>
+              <li>Run mock PM interview sessions</li>
+              <li>Deep-dive into case studies</li>
+            </ul>
+            <p>What would you like to work on today? 🚀</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="quick-prompts" id="quickPrompts"></div>
+        <div class="chat-row">
+          <textarea class="chat-input" id="chatInput" placeholder="Ask anything about PM, assignments, frameworks…" rows="1" onkeydown="handleKey(event)"></textarea>
+          <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PRE-CLASS PREP ── -->
+  <div class="panel" id="panel-prep">
+    <div class="prep-form">
+      <div class="section-title" style="margin-bottom:16px">🎓 Pre-Class Preparation Generator</div>
+      <div class="form-row" style="margin-bottom:14px">
+        <div class="form-field">
+          <label class="form-label">Today's Topic</label>
+          <input class="form-input" id="prepTopic" placeholder="e.g. Product Strategy & Roadmapping" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Course Module</label>
+          <select class="form-select" id="prepModule">
+            <option>Product Discovery</option>
+            <option>User Research & Insights</option>
+            <option>Product Strategy</option>
+            <option>Roadmapping</option>
+            <option>Metrics & Analytics</option>
+            <option>Go-to-Market Strategy</option>
+            <option>Agile & Execution</option>
+            <option>Capstone Project</option>
+            <option>PM Leadership</option>
+            <option>Pricing Strategy</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Prep Type</label>
+          <select class="form-select" id="prepType">
+            <option value="recap">📚 Full Recap</option>
+            <option value="questions">❓ Anticipated Questions</option>
+            <option value="frameworks">🧩 Key Frameworks</option>
+            <option value="vocab">📖 Vocabulary & Terms</option>
+            <option value="case">🔍 Case Study Prep</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label">Previous Class Notes (optional)</label>
+          <textarea class="form-input" id="prepNotes" rows="2" placeholder="Paste any notes from your last class…" style="resize:vertical"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="btn btn-gold" onclick="generatePrep()">✨ Generate Prep Material</button>
+        <button class="btn btn-outline" onclick="clearPrep()">Clear</button>
+        <button class="btn btn-outline" onclick="copyPrep()">📋 Copy</button>
+      </div>
+    </div>
+    <div class="section-title">📄 Prep Material</div>
+    <div class="prep-output" id="prepOutput">
+      <p style="color:var(--muted);font-size:13px">Your preparation material will appear here. Fill in the topic and click "Generate Prep Material" to get started.</p>
+    </div>
+  </div>
+
+  <!-- ── LIVE CLASS ── -->
+  <div class="panel" id="panel-live">
+    <div class="live-header">
+      <div class="live-indicator">
+        <div class="live-dot inactive" id="liveDot"></div>
+        <span id="liveStatus">Session Inactive</span>
+      </div>
+      <div class="live-timer" id="liveTimer">00:00:00</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-gold" id="liveBtn" onclick="toggleLive()">▶ Start Session</button>
+        <button class="btn btn-outline" onclick="aiSummarize()">🤖 AI Summary</button>
+        <button class="btn btn-outline" onclick="clearNotes()">🗑 Clear</button>
+        <button class="btn btn-outline" onclick="exportNotes()">📥 Export</button>
+      </div>
+    </div>
+
+    <div class="notes-grid">
+      <div class="notes-editor-wrap">
+        <div class="editor-toolbar">
+          <button class="tool-btn" onclick="insertNote('## ')">H2</button>
+          <button class="tool-btn" onclick="insertNote('### ')">H3</button>
+          <button class="tool-btn" onclick="insertNote('**')">Bold</button>
+          <button class="tool-btn" onclick="insertNote('- ')">List</button>
+          <button class="tool-btn" onclick="insertNote('> ')">Quote</button>
+          <button class="tool-btn" onclick="insertNote('[ACTION] ')">⚡ Action</button>
+          <button class="tool-btn" onclick="insertNote('[QUESTION] ')">❓ Q</button>
+          <button class="tool-btn" onclick="insertNote('[KEY POINT] ')">🔑 Key</button>
+          <button class="tool-btn" onclick="insertTimestamp()">🕐 Timestamp</button>
+        </div>
+        <textarea id="liveNotes" placeholder="Start typing your live class notes here…
+&#10;Use the toolbar above to format your notes.
+&#10;[KEY POINT] — mark important concepts
+[ACTION] — mark tasks and follow-ups
+[QUESTION] — mark your questions
+&#10;Notes are auto-saved every 30 seconds."></textarea>
+      </div>
+
+      <div class="notes-sidebar-panel">
+        <div class="summary-box">
+          <h4>🤖 AI Summary</h4>
+          <div class="summary-content" id="aiSummaryContent">Click "AI Summary" while your notes are open to get an instant AI-generated summary of your class.</div>
+          <button class="ai-summary-btn" onclick="aiSummarize()">✨ Summarize Notes</button>
+        </div>
+        <div class="summary-box">
+          <h4>📋 Key Points</h4>
+          <div class="summary-content" id="keyPointsList">Key points extracted from your notes will appear here…</div>
+        </div>
+        <div class="summary-box">
+          <h4>❓ Questions</h4>
+          <div class="summary-content" id="questionsList">Your tagged [QUESTION] items will appear here…</div>
+        </div>
+        <div class="summary-box">
+          <h4>⚡ Action Items</h4>
+          <div class="summary-content" id="actionsList">Your tagged [ACTION] items will appear here…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ASSIGNMENTS ── -->
+  <div class="panel" id="panel-assignments">
+    <div class="assign-form">
+      <div class="section-title" style="margin-bottom:16px">➕ Add Assignment / Task</div>
+      <div class="form-row">
+        <div class="form-field" style="flex:2">
+          <label class="form-label">Title</label>
+          <input class="form-input" id="assignTitle" placeholder="e.g. Product Teardown — Swiggy" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Type</label>
+          <select class="form-select" id="assignType">
+            <option>📝 Assignment</option>
+            <option>🏆 Capstone</option>
+            <option>📖 Pre-read</option>
+            <option>🔍 Case Study</option>
+            <option>🎯 Presentation</option>
+            <option>📊 Project</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Due Date</label>
+          <input class="form-input" id="assignDue" type="date" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Priority</label>
+          <select class="form-select" id="assignPriority">
+            <option>🔴 High</option>
+            <option>🟡 Medium</option>
+            <option>🟢 Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:12px">
+        <div class="form-field" style="flex:2">
+          <label class="form-label">Description / Notes</label>
+          <input class="form-input" id="assignDesc" placeholder="Brief description or requirements…" />
+        </div>
+        <div class="form-field">
+          <label class="form-label">Progress %</label>
+          <input class="form-input" id="assignProgress" type="number" min="0" max="100" value="0" />
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:10px">
+        <button class="btn btn-gold" onclick="addAssignment()">+ Add Task</button>
+        <button class="btn btn-outline" onclick="showPanel('chat');setAssignmentHelp()">🤖 Get AI Help</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div class="section-title" style="margin-bottom:0;flex:1">📋 Your Tasks</div>
+      <select class="form-select" id="filterType" onchange="renderAssignments()" style="width:160px;padding:7px 12px">
+        <option value="all">All Types</option>
+        <option>📝 Assignment</option>
+        <option>🏆 Capstone</option>
+        <option>📖 Pre-read</option>
+        <option>🔍 Case Study</option>
+        <option>🎯 Presentation</option>
+        <option>📊 Project</option>
+      </select>
+      <select class="form-select" id="filterStatus" onchange="renderAssignments()" style="width:160px;padding:7px 12px">
+        <option value="all">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="done">Completed</option>
+      </select>
+    </div>
+    <div class="assign-list" id="assignList">
+      <div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">
+        No tasks yet. Add your first assignment above!
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FLASHCARDS ── -->
+  <div class="panel" id="panel-flashcards">
+    <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+      <div class="section-title" style="margin-bottom:0;flex:1">🃏 PM Flashcards</div>
+      <select class="form-select" id="fcCategory" onchange="filterCards()" style="width:200px;padding:7px 12px">
+        <option value="all">All Categories</option>
+        <option value="frameworks">Frameworks</option>
+        <option value="metrics">Metrics</option>
+        <option value="strategy">Strategy</option>
+        <option value="execution">Execution</option>
+        <option value="research">User Research</option>
+      </select>
+      <button class="btn btn-gold" onclick="generateFlashcards()">✨ Generate More with AI</button>
+    </div>
+
+    <div class="flashcard-area">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="flashcard-inner">
+          <div class="flashcard-front">
+            <div class="fc-tag" id="fcTag">Loading…</div>
+            <div class="fc-text" id="fcFront">—</div>
+            <div class="fc-hint">Click to reveal answer</div>
+          </div>
+          <div class="flashcard-back">
+            <div class="fc-tag">Answer</div>
+            <div class="fc-text" id="fcBack">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fc-nav">
+        <button class="fc-btn" onclick="prevCard()">‹</button>
+        <span class="fc-counter" id="fcCounter">1 / 1</span>
+        <button class="fc-btn" onclick="nextCard()">›</button>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="markCard('known')">✅ Know It</button>
+        <button class="btn btn-outline" onclick="markCard('unknown')">🔄 Review</button>
+        <button class="btn btn-outline" onclick="shuffleCards()">🔀 Shuffle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PM FRAMEWORKS ── -->
+  <div class="panel" id="panel-frameworks">
+    <div class="section-title">🧩 PM Frameworks Library</div>
+    <div class="grid-auto" id="frameworkCards"></div>
+  </div>
+
+  <!-- ── SETTINGS ── -->
+  <div class="panel" id="panel-settings">
+    <div class="settings-section">
+      <h3>🔑 API Configuration</h3>
+      <div class="setting-row">
+        <div class="setting-info">
+          Groq API Key
+          <span>Get your key at console.groq.com — it's free!</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="password" class="api-key-input" id="groqKeyInput" placeholder="gsk_…" />
+          <button class="btn btn-gold" onclick="saveApiKey()">Save</button>
+          <button class="btn btn-outline" onclick="testApiKey()">Test</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          Model
+          <span>Groq's fastest model for real-time responses</span>
+        </div>
+        <select class="form-select" id="modelSelect" style="width:220px">
+          <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile ⚡</option>
+          <option value="llama-3.1-8b-instant">llama-3.1-8b-instant 🚀</option>
+          <option value="mixtral-8x7b-32768">mixtral-8x7b-32768 🧠</option>
+          <option value="gemma2-9b-it">gemma2-9b-it 💎</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🎓 Course Settings</h3>
+      <div class="setting-row">
+        <div class="setting-info">Your Name<span>Displayed in the app</span></div>
+        <input class="form-input" id="userName" placeholder="Enter your name" style="width:220px" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">Batch / Program<span>e.g. PGPEX 2024-25</span></div>
+        <input class="form-input" id="userBatch" placeholder="PGPEX 2024-25" style="width:220px" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">Auto-save Notes<span>Save notes every 30 seconds</span></div>
+        <div class="toggle-switch on" id="autoSaveToggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="btn btn-gold" onclick="saveSettings()">💾 Save Settings</button>
+      <button class="btn btn-outline" onclick="clearAllData()">🗑 Clear All Data</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST CONTAINER -->
+<div id="toast"></div>
+
+<!-- SVG DEFS -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#c9a84c"/>
+      <stop offset="100%" style="stop-color:#e8c96a"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// STATE & CONFIG
+// ═══════════════════════════════════════════════════════════════
+let groqApiKey = localStorage.getItem('groq_key') || '';
+let groqModel  = localStorage.getItem('groq_model') || 'llama-3.3-70b-versatile';
+let chatMode   = 'general';
+let chatHistory = [];
+let liveActive  = false;
+let liveSeconds = 0;
+let liveInterval= null;
+let fcIndex     = 0;
+let filteredCards = [];
+let assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+let savedNotes  = localStorage.getItem('live_notes') || '';
+
+const COURSE_CONTEXT = `You are Arya, an expert AI Product Management mentor for IIM Kozhikode's PGPEX Product Management course. 
+You deeply understand PM frameworks, product strategy, user research, agile execution, metrics, roadmapping, and go-to-market strategies.
+You help students with assignments, case studies, capstone projects, pre-class preparation, and PM interview practice.
+Be concise but comprehensive. Use Indian business examples where relevant (Flipkart, Zomato, Swiggy, BYJU's, Paytm, Ola, etc.).
+Format responses with clear structure using **bold** for key terms, bullet points for lists, and numbered steps for processes.`;
+
+const QUICK_PROMPTS = {
+  general: ["Explain RICE prioritization","What is Jobs-to-be-Done?","How to write a PRD?","Explain AARRR funnel"],
+  assignment: ["Help me structure this assignment","Review my PRD","Give me a product teardown template","How to do competitive analysis?"],
+  case: ["Break down Zomato's PM strategy","Analyze Paytm's product failures","BYJU's growth hacks","Ola vs Uber India strategy"],
+  interview: ["Ask me a product design question","Estimate daily active Swiggy users","How would you improve LinkedIn?","Ask a metrics question"]
+};
+
+const FRAMEWORKS = [
+  {name:"RICE",desc:"Reach × Impact × Confidence ÷ Effort",cat:"prioritization",emoji:"⚖️",detail:"Reach: how many users in a time period.\nImpact: effect on individual user (0.25–3x).\nConfidence: how sure are you (0–100%).\nEffort: person-months of work."},
+  {name:"AARRR",desc:"Acquisition → Activation → Retention → Revenue → Referral",cat:"growth",emoji:"📈",detail:"Pirate Metrics by Dave McClure. Maps the full customer lifecycle from first touch to advocacy."},
+  {name:"Jobs-to-be-Done",desc:"Customers hire products to do a job",cat:"research",emoji:"🔧",detail:"Focus on the 'job' the customer is hiring your product to do. Functional, emotional, and social dimensions."},
+  {name:"OKRs",desc:"Objectives & Key Results",cat:"strategy",emoji:"🎯",detail:"O: Qualitative ambitious goal. KR: 3-5 measurable outcomes. 60-70% achievement = good. Used at Google, Intel, Flipkart."},
+  {name:"North Star Metric",desc:"Single metric that captures product value",cat:"metrics",emoji:"⭐",detail:"e.g. Spotify: Monthly Listening Hours. Airbnb: Nights Booked. Netflix: Hours Streamed."},
+  {name:"PRD",desc:"Product Requirements Document",cat:"execution",emoji:"📄",detail:"Problem statement, goals, non-goals, user stories, requirements, metrics, timeline, risks."},
+  {name:"User Story Map",desc:"Visualize user journey + backlog",cat:"execution",emoji:"🗺️",detail:"Backbone (activities) → Workflow (tasks) → Slices (releases). Jeff Patton framework."},
+  {name:"5 Whys",desc:"Root cause analysis technique",cat:"research",emoji:"❓",detail:"Ask 'why' 5 times to get to root cause. Originated at Toyota. Essential for PM problem diagnosis."},
+  {name:"Kano Model",desc:"Feature categorization by customer satisfaction",cat:"research",emoji:"😊",detail:"Basic Needs, Performance Attributes, Delighters. Helps prioritize feature development."},
+  {name:"MoSCoW",desc:"Must Have, Should Have, Could Have, Won't Have",cat:"prioritization",emoji:"🏰",detail:"Simple prioritization for sprint planning and release scoping. Quick stakeholder alignment."},
+  {name:"HEART Framework",desc:"Happiness, Engagement, Adoption, Retention, Task Success",cat:"metrics",emoji:"💚",detail:"Google's user-centered metrics framework. Map goals to signals to metrics."},
+  {name:"Product-Market Fit",desc:"Build something people want",cat:"strategy",emoji:"🎯",detail:"Sean Ellis test: 40%+ of users must say 'very disappointed' if product disappeared. PMF precedes scaling."},
+  {name:"TAM SAM SOM",desc:"Total, Serviceable, Obtainable Market",cat:"strategy",emoji:"🌐",detail:"TAM: Total global market. SAM: Segment you can reach. SOM: Realistic market share in 3-5 years."},
+  {name:"Porter's 5 Forces",desc:"Competitive landscape analysis",cat:"strategy",emoji:"🏟️",detail:"Threat of new entrants, supplier power, buyer power, substitute threat, competitive rivalry."},
+  {name:"SWOT",desc:"Strengths, Weaknesses, Opportunities, Threats",cat:"strategy",emoji:"🔄",detail:"Internal (S/W) vs External (O/T). Classic strategic planning tool for product teams."},
+  {name:"Lean Canvas",desc:"One-page business model",cat:"strategy",emoji:"📊",detail:"Problem, Solution, UVP, Unfair Advantage, Customer Segments, Key Metrics, Channels, Cost Structure, Revenue."},
+  {name:"A/B Testing",desc:"Controlled experiment for product decisions",cat:"execution",emoji:"🧪",detail:"Split traffic, measure statistical significance, validate hypotheses before full rollout."},
+  {name:"Sprint Planning",desc:"Agile 2-week development cycle",cat:"execution",emoji:"🏃",detail:"Sprint goal → Backlog grooming → Capacity planning → Task breakdown → Daily standups → Retrospective."},
+];
+
+const FLASHCARDS_DATA = [
+  {q:"What is the RICE scoring model?",a:"Reach × Impact × Confidence ÷ Effort. Used to prioritize product features objectively.",cat:"frameworks"},
+  {q:"Define Product-Market Fit",a:"When your product satisfies a strong market demand. Sean Ellis: 40%+ users would be 'very disappointed' if product disappeared.",cat:"strategy"},
+  {q:"What is a North Star Metric?",a:"A single metric that best captures the core value your product delivers to customers (e.g., Spotify = Monthly Listening Hours).",cat:"metrics"},
+  {q:"Explain AARRR Funnel",a:"Acquisition → Activation → Retention → Revenue → Referral. Dave McClure's Pirate Metrics for startup growth.",cat:"frameworks"},
+  {q:"What is Jobs-to-be-Done theory?",a:"Customers 'hire' products to accomplish a specific job. Focus on the job, not the customer profile. Clayton Christensen.",cat:"research"},
+  {q:"Difference between Vision, Strategy, Roadmap?",a:"Vision = where you're going (3-5yr). Strategy = how you'll get there. Roadmap = what you'll build and when.",cat:"strategy"},
+  {q:"What are OKRs?",a:"Objectives & Key Results. O: qualitative goal. KR: 3-5 measurable outcomes. 70% achievement = ideal. Google framework.",cat:"frameworks"},
+  {q:"What is DAU/MAU ratio?",a:"Daily Active Users ÷ Monthly Active Users. Measures stickiness. >20% = good, >50% = excellent (WhatsApp ~80%).",cat:"metrics"},
+  {q:"Define CAC and LTV",a:"CAC: Customer Acquisition Cost. LTV: Lifetime Value. LTV:CAC >3:1 is healthy for most businesses.",cat:"metrics"},
+  {q:"What is a PRD?",a:"Product Requirements Document. Contains: problem, goals, non-goals, user stories, requirements, metrics, timeline, risks.",cat:"execution"},
+  {q:"Explain the Kano Model",a:"Categorizes features as: Basic Needs (hygiene), Performance Attributes (linear satisfaction), Delighters (unexpected joy).",cat:"research"},
+  {q:"What is churn rate?",a:"% of customers who stop using your product in a given period. Monthly churn >5% is a red flag for SaaS products.",cat:"metrics"},
+  {q:"What is MoSCoW prioritization?",a:"Must Have, Should Have, Could Have, Won't Have. Quick framework for sprint scope and release planning.",cat:"frameworks"},
+  {q:"Explain TAM, SAM, SOM",a:"TAM: Total Addressable Market. SAM: Serviceable Addressable Market. SOM: Serviceable Obtainable Market.",cat:"strategy"},
+  {q:"What is NPS (Net Promoter Score)?",a:"Likelihood to recommend (0-10). Promoters (9-10) - Detractors (0-6) = NPS. >50 = excellent.",cat:"metrics"},
+  {q:"Define Minimum Viable Product (MVP)",a:"Smallest version of a product with enough features to validate a hypothesis and collect learnings from early adopters.",cat:"execution"},
+  {q:"What is a user persona?",a:"A research-based fictional character representing key user segments. Includes goals, frustrations, behaviors, demographics.",cat:"research"},
+  {q:"Explain feature vs. benefit",a:"Feature: what the product does (4G LTE). Benefit: value to the user (stream videos without buffering). Always sell benefits.",cat:"research"},
+  {q:"What is product-led growth (PLG)?",a:"Growth driven by the product itself (virality, freemium, in-product upgrades). E.g., Slack, Figma, Notion, Canva.",cat:"strategy"},
+  {q:"What is the HEART framework?",a:"Google's user-centered metrics: Happiness, Engagement, Adoption, Retention, Task Success. Mapped to Goals → Signals → Metrics.",cat:"metrics"},
+];
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  initDate();
+  loadSettings();
+  renderTimeline();
+  renderFrameworks();
+  initFlashcards();
+  updateStats();
+  renderAssignments();
+  loadNotes();
+  updateApiStatus();
+  updateQuickPrompts();
+
+  // GSAP entrance
+  gsap.from('.welcome-banner', {y:20,opacity:0,duration:.6,ease:'power2.out'});
+  gsap.from('.card', {y:16,opacity:0,duration:.5,stagger:.07,ease:'power2.out',delay:.2});
+  gsap.from('.sidebar', {x:-20,opacity:0,duration:.5,ease:'power2.out'});
+
+  // Auto-save notes every 30s
+  setInterval(() => {
+    const notes = document.getElementById('liveNotes').value;
+    if(notes) { localStorage.setItem('live_notes', notes); }
+    parseNoteTags();
+  }, 30000);
+});
+
+// ── DATE ──
+function initDate(){
+  const d = new Date();
+  document.getElementById('dateChip').textContent =
+    d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+}
+
+// ── SETTINGS ──
+function loadSettings(){
+  document.getElementById('groqKeyInput').value = groqApiKey;
+  document.getElementById('modelSelect').value = groqModel;
+  const name = localStorage.getItem('user_name') || '';
+  const batch = localStorage.getItem('user_batch') || '';
+  if(name) document.getElementById('userName').value = name;
+  if(batch) document.getElementById('userBatch').value = batch;
+}
+function saveSettings(){
+  groqApiKey = document.getElementById('groqKeyInput').value.trim();
+  groqModel  = document.getElementById('modelSelect').value;
+  localStorage.setItem('groq_key', groqApiKey);
+  localStorage.setItem('groq_model', groqModel);
+  localStorage.setItem('user_name', document.getElementById('userName').value);
+  localStorage.setItem('user_batch', document.getElementById('userBatch').value);
+  updateApiStatus();
+  toast('Settings saved!','success');
+}
+function saveApiKey(){
+  groqApiKey = document.getElementById('groqKeyInput').value.trim();
+  groqModel  = document.getElementById('modelSelect').value;
+  localStorage.setItem('groq_key', groqApiKey);
+  localStorage.setItem('groq_model', groqModel);
+  updateApiStatus();
+  toast('API key saved!','success');
+}
+async function testApiKey(){
+  if(!groqApiKey){ toast('Enter your API key first','error'); return; }
+  toast('Testing API key…','info');
+  try {
+    const r = await callGroq([{role:'user',content:'Say "connected" only.'}]);
+    if(r) { toast('✅ Groq API connected!','success'); updateApiStatus(true); }
+  } catch(e) { toast('❌ API key invalid: '+e.message,'error'); }
+}
+function updateApiStatus(force){
+  const dot = document.getElementById('apiStatusDot');
+  if(force || groqApiKey){ dot.classList.add('connected'); }
+  else { dot.classList.remove('connected'); }
+}
+function clearAllData(){
+  if(confirm('Clear ALL saved data? This cannot be undone.')){ localStorage.clear(); location.reload(); }
+}
+
+// ── PANEL NAV ──
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+id+"'"))
+      n.classList.add('active');
+  });
+  const titles = {
+    dashboard:'Dashboard',chat:'AI Mentor',prep:'Pre-Class Prep',
+    live:'Live Class Mode',assignments:'Assignments & Tasks',
+    flashcards:'PM Flashcards',frameworks:'PM Frameworks',settings:'Settings'
+  };
+  document.getElementById('panelTitle').textContent = titles[id]||id;
+}
+
+// ── SIDEBAR ──
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('open');
+  document.getElementById('toggleArrow').textContent = sb.classList.contains('open')? '‹':'›';
+}
+
+// ── TIMELINE ──
+function renderTimeline(){
+  const items = [
+    {title:'Product Discovery & UX Research',date:'Week 1-2',status:'done'},
+    {title:'User Research & Insights',date:'Week 3-4',status:'done'},
+    {title:'Product Strategy',date:'Week 5-6',status:'current'},
+    {title:'Roadmapping & Prioritization',date:'Week 7-8',status:'upcoming'},
+    {title:'Agile Execution & Delivery',date:'Week 9-10',status:'upcoming'},
+    {title:'Metrics & Analytics',date:'Week 11-12',status:'upcoming'},
+    {title:'Go-to-Market Strategy',date:'Week 13-14',status:'upcoming'},
+    {title:'Capstone Project',date:'Week 15-16',status:'upcoming'},
+  ];
+  document.getElementById('timeline').innerHTML = items.map(i=>`
+    <div class="timeline-item">
+      <div class="tl-dot ${i.status==='done'?'done':i.status==='current'?'current':''}">
+        ${i.status==='done'?'✓':i.status==='current'?'●':'○'}
+      </div>
+      <div class="tl-info">
+        <div class="tl-title">${i.title}</div>
+        <div class="tl-date">${i.date}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── FRAMEWORKS ──
+function renderFrameworks(){
+  const grid = document.getElementById('frameworksGrid');
+  if(grid) grid.innerHTML = FRAMEWORKS.map(f=>`
+    <div class="framework-tag" onclick="askFramework('${f.name}')">
+      ${f.emoji} ${f.name}
+    </div>
+  `).join('');
+
+  const fcards = document.getElementById('frameworkCards');
+  if(fcards) fcards.innerHTML = FRAMEWORKS.map(f=>`
+    <div class="card" style="cursor:pointer" onclick="askFramework('${f.name}')">
+      <div style="font-size:22px;margin-bottom:10px">${f.emoji}</div>
+      <div style="font-weight:600;font-size:14px;margin-bottom:4px">${f.name}</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px">${f.desc}</div>
+      <div style="font-size:11px;color:var(--teal);font-family:var(--font-mono);white-space:pre-line">${f.detail}</div>
+    </div>
+  `).join('');
+}
+function askFramework(name){
+  showPanel('chat');
+  document.getElementById('chatInput').value = `Explain the ${name} framework with examples relevant to the IIM Kozhikode PM course`;
+  sendMessage();
+}
+
+// ── STATS ──
+function updateStats(){
+  const pending = assignments.filter(a=>!a.done).length;
+  document.getElementById('statAssign').textContent = pending;
+  const notes = localStorage.getItem('live_notes') ? 1 : 0;
+  document.getElementById('statNotes').textContent = notes;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GROQ API
+// ═══════════════════════════════════════════════════════════════
+async function callGroq(messages, systemPrompt){
+  if(!groqApiKey) throw new Error('No API key set. Go to Settings and add your Groq API key.');
+  const body = {
+    model: groqModel,
+    max_tokens: 2048,
+    messages: [
+      {role:'system', content: systemPrompt || COURSE_CONTEXT},
+      ...messages
+    ]
+  };
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+groqApiKey},
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    const err = await res.json();
+    throw new Error(err.error?.message || 'API error');
+  }
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════════════════════════
+function setMode(mode){
+  chatMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('mode'+mode.charAt(0).toUpperCase()+mode.slice(1))?.classList.add('active');
+  updateQuickPrompts();
+}
+function updateQuickPrompts(){
+  const wrap = document.getElementById('quickPrompts');
+  if(!wrap) return;
+  const prompts = QUICK_PROMPTS[chatMode] || QUICK_PROMPTS.general;
+  wrap.innerHTML = prompts.map(p=>`<button class="qp" onclick="useQuickPrompt(this)">${p}</button>`).join('');
+}
+function useQuickPrompt(el){
+  document.getElementById('chatInput').value = el.textContent;
+  sendMessage();
+}
+function handleKey(e){
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+}
+async function sendMessage(){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  appendMsg('user', text);
+  chatHistory.push({role:'user',content:text});
+
+  const typingId = showTyping();
+
+  let systemP = COURSE_CONTEXT;
+  if(chatMode==='interview') systemP += '\n\nYou are conducting a PM interview. Ask ONE question at a time, wait for answer, then provide structured feedback (what was good, what was missing, ideal answer structure).';
+  if(chatMode==='case') systemP += '\n\nYou are helping with a PM case study. Structure your analysis with: Problem Statement, Key Metrics, Stakeholder Analysis, Framework Applied, Recommendations, and Success Metrics.';
+  if(chatMode==='assignment') systemP += '\n\nYou are helping with a PM assignment from IIM Kozhikode. Provide structured, academic-quality help. Reference PM frameworks and provide Indian market examples.';
+
+  try {
+    const reply = await callGroq(chatHistory, systemP);
+    removeTyping(typingId);
+    chatHistory.push({role:'assistant',content:reply});
+    appendMsg('ai', formatResponse(reply));
+    updateApiStatus(true);
+  } catch(e) {
+    removeTyping(typingId);
+    appendMsg('ai', `<p>⚠️ <strong>API Error:</strong> ${e.message}</p><p>Please check your Groq API key in <a href="#" onclick="showPanel('settings')" style="color:var(--gold)">Settings</a>.</p>`);
+  }
+}
+function appendMsg(type, html){
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${type==='ai'?'🤖':'👤'}</div>
+    <div class="msg-bubble">${html}</div>
+  `;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+function showTyping(){
+  const id = 'typing_'+Date.now();
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = id;
+  div.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  document.getElementById('chatStatus').textContent = '● Thinking…';
+  return id;
+}
+function removeTyping(id){
+  document.getElementById(id)?.remove();
+  document.getElementById('chatStatus').textContent = '● Ready · IIM Kozhikode PM Course';
+}
+function formatResponse(text){
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^## (.*)/gm,'<h3 style="font-family:var(--font-display);color:var(--gold);margin:12px 0 6px;font-size:15px">$1</h3>')
+    .replace(/^### (.*)/gm,'<h4 style="color:var(--gold2);margin:10px 0 4px;font-size:13px">$1</h4>')
+    .replace(/^- (.*)/gm,'<li>$1</li>')
+    .replace(/^(\d+)\. (.*)/gm,'<li><strong>$1.</strong> $2</li>')
+    .replace(/(<li>.*<\/li>)+/gs, s => '<ul>'+s+'</ul>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/^(?!<[hul])/,'<p>')
+    .replace(/(?![>])$/,'</p>')
+    .replace(/<\/p><p>(<[hul])/g,'$1')
+    .replace(/(<\/[hul][l]?>)<p>/g,'$1<p>');
+}
+function setAssignmentHelp(){
+  chatMode = 'assignment';
+  setMode('assignment');
+  document.getElementById('chatInput').value = 'Help me with my current assignment';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PRE-CLASS PREP
+// ═══════════════════════════════════════════════════════════════
+async function generatePrep(){
+  const topic    = document.getElementById('prepTopic').value || 'Product Management';
+  const module   = document.getElementById('prepModule').value;
+  const type     = document.getElementById('prepType').value;
+  const notes    = document.getElementById('prepNotes').value;
+  const output   = document.getElementById('prepOutput');
+
+  const typeLabels = {
+    recap:'a comprehensive pre-class recap covering key concepts, frameworks, and what to focus on',
+    questions:'10 likely questions the professor might ask, with brief model answers',
+    frameworks:'all relevant PM frameworks for this topic with usage examples',
+    vocab:'a vocabulary glossary of important terms and definitions',
+    case:'a case study prep guide with discussion points and frameworks to apply'
+  };
+
+  output.innerHTML = '<div class="typing" style="justify-content:center;padding:20px"><span></span><span></span><span></span></div>';
+
+  const prompt = `Generate ${typeLabels[type]} for the following IIM Kozhikode PM course class:
+
+Module: ${module}
+Topic: ${topic}
+${notes ? `Previous class notes: ${notes}` : ''}
+
+Structure it clearly with headings, bullet points, and practical examples. Include Indian startup examples where relevant.`;
+
+  try {
+    const result = await callGroq([{role:'user',content:prompt}]);
+    output.innerHTML = formatResponse(result);
+    toast('Prep material ready!','success');
+  } catch(e) {
+    output.innerHTML = `<p style="color:var(--rust)">⚠️ ${e.message}</p><p style="color:var(--muted)">Set your Groq API key in Settings to generate AI prep material.</p>`;
+  }
+}
+function clearPrep(){
+  document.getElementById('prepOutput').innerHTML = '<p style="color:var(--muted);font-size:13px">Fill in the topic and click "Generate Prep Material" to get started.</p>';
+  document.getElementById('prepTopic').value = '';
+  document.getElementById('prepNotes').value = '';
+}
+function copyPrep(){
+  const text = document.getElementById('prepOutput').innerText;
+  navigator.clipboard.writeText(text).then(()=>toast('Copied to clipboard!','success'));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LIVE CLASS
+// ═══════════════════════════════════════════════════════════════
+function loadNotes(){ document.getElementById('liveNotes').value = savedNotes; }
+function toggleLive(){
+  liveActive = !liveActive;
+  const dot = document.getElementById('liveDot');
+  const status = document.getElementById('liveStatus');
+  const btn = document.getElementById('liveBtn');
+  if(liveActive){
+    dot.classList.remove('inactive');
+    status.textContent = 'Session Active';
+    btn.textContent = '■ Stop Session';
+    btn.style.background = 'linear-gradient(135deg,var(--rust),#e06050)';
+    liveInterval = setInterval(()=>{ liveSeconds++; updateTimer(); },1000);
+    toast('📍 Live class session started!','info');
+  } else {
+    dot.classList.add('inactive');
+    status.textContent = 'Session Paused';
+    btn.textContent = '▶ Resume Session';
+    btn.style.background = '';
+    clearInterval(liveInterval);
+    const notes = document.getElementById('liveNotes').value;
+    localStorage.setItem('live_notes', notes);
+    updateStats();
+    toast('Notes auto-saved','success');
+  }
+}
+function updateTimer(){
+  const h = String(Math.floor(liveSeconds/3600)).padStart(2,'0');
+  const m = String(Math.floor((liveSeconds%3600)/60)).padStart(2,'0');
+  const s = String(liveSeconds%60).padStart(2,'0');
+  document.getElementById('liveTimer').textContent = `${h}:${m}:${s}`;
+}
+function insertNote(prefix){
+  const ta = document.getElementById('liveNotes');
+  const pos = ta.selectionStart;
+  const val = ta.value;
+  ta.value = val.slice(0,pos) + '\n' + prefix + val.slice(pos);
+  ta.selectionStart = ta.selectionEnd = pos + prefix.length + 1;
+  ta.focus();
+}
+function insertTimestamp(){
+  const now = new Date();
+  const ts = `[${now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}] `;
+  insertNote(ts);
+}
+function clearNotes(){
+  if(confirm('Clear all notes?')){ document.getElementById('liveNotes').value=''; localStorage.removeItem('live_notes'); }
+}
+function exportNotes(){
+  const text = document.getElementById('liveNotes').value;
+  const blob = new Blob([text],{type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `IIMK_PM_Notes_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.txt`;
+  a.click();
+  toast('Notes exported!','success');
+}
+function parseNoteTags(){
+  const text = document.getElementById('liveNotes').value;
+  const kp = text.match(/\[KEY POINT\](.*)/g)?.map(m=>m.replace('[KEY POINT]','').trim()).join('\n• ');
+  const qs = text.match(/\[QUESTION\](.*)/g)?.map(m=>m.replace('[QUESTION]','').trim()).join('\n• ');
+  const ac = text.match(/\[ACTION\](.*)/g)?.map(m=>m.replace('[ACTION]','').trim()).join('\n• ');
+  document.getElementById('keyPointsList').textContent = kp ? '• '+kp : 'No key points tagged yet.';
+  document.getElementById('questionsList').textContent = qs ? '• '+qs : 'No questions tagged yet.';
+  document.getElementById('actionsList').textContent = ac ? '• '+ac : 'No actions tagged yet.';
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('liveNotes').addEventListener('input',parseNoteTags);
+});
+async function aiSummarize(){
+  const notes = document.getElementById('liveNotes').value;
+  if(!notes.trim()){ toast('Write some notes first!','error'); return; }
+  const sumBox = document.getElementById('aiSummaryContent');
+  sumBox.textContent = 'Generating AI summary…';
+  try {
+    const result = await callGroq([{role:'user',content:`Summarize these class notes in 5-7 bullet points. Extract: key concepts learned, frameworks mentioned, important decisions, action items.\n\nNotes:\n${notes}`}]);
+    sumBox.textContent = result;
+    toast('Summary generated!','success');
+  } catch(e) { sumBox.textContent = 'Error: '+e.message; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ASSIGNMENTS
+// ═══════════════════════════════════════════════════════════════
+function addAssignment(){
+  const title = document.getElementById('assignTitle').value.trim();
+  if(!title){ toast('Enter a title!','error'); return; }
+  const assign = {
+    id: Date.now(),
+    title,
+    type:     document.getElementById('assignType').value,
+    due:      document.getElementById('assignDue').value,
+    priority: document.getElementById('assignPriority').value,
+    desc:     document.getElementById('assignDesc').value,
+    progress: parseInt(document.getElementById('assignProgress').value)||0,
+    done: false,
+    created: new Date().toISOString()
+  };
+  assignments.unshift(assign);
+  saveAssignments();
+  renderAssignments();
+  document.getElementById('assignTitle').value = '';
+  document.getElementById('assignDesc').value = '';
+  document.getElementById('assignProgress').value = '0';
+  toast('Task added!','success');
+  updateStats();
+}
+function saveAssignments(){ localStorage.setItem('assignments', JSON.stringify(assignments)); }
+function renderAssignments(){
+  const filterT = document.getElementById('filterType')?.value || 'all';
+  const filterS = document.getElementById('filterStatus')?.value || 'all';
+  let list = assignments;
+  if(filterT !== 'all') list = list.filter(a=>a.type === filterT);
+  if(filterS === 'pending') list = list.filter(a=>!a.done);
+  if(filterS === 'done') list = list.filter(a=>a.done);
+  const el = document.getElementById('assignList');
+  if(!list.length){ el.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">No tasks found.</div>'; return; }
+  el.innerHTML = list.map(a=>`
+    <div class="assign-item ${a.done?'done':''}" id="ai_${a.id}">
+      <div class="assign-check ${a.done?'checked':''}" onclick="toggleDone(${a.id})">
+        ${a.done?'✓':''}
+      </div>
+      <div class="assign-info">
+        <div class="assign-title">${a.title}</div>
+        <div class="assign-meta">
+          <span class="badge badge-type">${a.type}</span>
+          ${a.due?`<span class="badge badge-due">📅 ${new Date(a.due).toLocaleDateString('en-IN')}</span>`:''}
+          <span class="badge" style="background:rgba(255,255,255,0.05);color:var(--muted)">${a.priority}</span>
+          <span class="badge badge-prog">${a.progress}%</span>
+        </div>
+        ${a.desc?`<div style="font-size:11px;color:var(--muted);margin-top:4px">${a.desc}</div>`:''}
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" style="width:${a.progress}%"></div>
+        </div>
+      </div>
+      <div class="assign-actions">
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:11px" onclick="getAIHelp(${a.id})">🤖</button>
+        <button class="btn btn-danger" style="padding:6px 10px;font-size:11px" onclick="deleteAssign(${a.id})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleDone(id){
+  const a = assignments.find(x=>x.id===id);
+  if(a){ a.done = !a.done; saveAssignments(); renderAssignments(); updateStats(); }
+}
+function deleteAssign(id){
+  assignments = assignments.filter(x=>x.id!==id);
+  saveAssignments(); renderAssignments(); updateStats();
+  toast('Task removed','info');
+}
+function getAIHelp(id){
+  const a = assignments.find(x=>x.id===id);
+  if(!a) return;
+  showPanel('chat');
+  setMode('assignment');
+  document.getElementById('chatInput').value = `Help me with this assignment: "${a.title}". ${a.desc?'Details: '+a.desc:''} Type: ${a.type}`;
+  sendMessage();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FLASHCARDS
+// ═══════════════════════════════════════════════════════════════
+function initFlashcards(){
+  filteredCards = [...FLASHCARDS_DATA];
+  updateCard();
+}
+function filterCards(){
+  const cat = document.getElementById('fcCategory').value;
+  filteredCards = cat==='all' ? [...FLASHCARDS_DATA] : FLASHCARDS_DATA.filter(c=>c.cat===cat);
+  fcIndex = 0;
+  updateCard();
+}
+function updateCard(){
+  if(!filteredCards.length){ document.getElementById('fcFront').textContent='No cards'; return; }
+  const c = filteredCards[fcIndex];
+  document.getElementById('fcTag').textContent = c.cat.toUpperCase();
+  document.getElementById('fcFront').textContent = c.q;
+  document.getElementById('fcBack').textContent = c.a;
+  document.getElementById('fcCounter').textContent = `${fcIndex+1} / ${filteredCards.length}`;
+  document.getElementById('flashcard').classList.remove('flipped');
+}
+function flipCard(){ document.getElementById('flashcard').classList.toggle('flipped'); }
+function nextCard(){ fcIndex = (fcIndex+1)%filteredCards.length; updateCard(); }
+function prevCard(){ fcIndex = (fcIndex-1+filteredCards.length)%filteredCards.length; updateCard(); }
+function shuffleCards(){
+  for(let i=filteredCards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [filteredCards[i],filteredCards[j]]=[filteredCards[j],filteredCards[i]];
+  }
+  fcIndex=0; updateCard(); toast('Cards shuffled!','info');
+}
+function markCard(status){
+  if(status==='known'){
+    filteredCards.splice(fcIndex,1);
+    if(fcIndex>=filteredCards.length) fcIndex=0;
+    toast('✅ Marked as known!','success');
+  } else { toast('🔄 Added to review','info'); }
+  updateCard();
+}
+async function generateFlashcards(){
+  try {
+    toast('Generating AI flashcards…','info');
+    const result = await callGroq([{role:'user',content:'Generate 5 PM flashcard Q&A pairs for IIM Kozhikode course. Format as JSON array: [{"q":"question","a":"answer","cat":"frameworks|metrics|strategy|execution|research"}]. Return ONLY the JSON array.'}]);
+    const clean = result.replace(/```json|```/g,'').trim();
+    const cards = JSON.parse(clean);
+    cards.forEach(c=>FLASHCARDS_DATA.push(c));
+    filterCards();
+    toast(`Added ${cards.length} new flashcards!`,'success');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, type='info'){
+  const wrap = document.getElementById('toast');
+  const el = document.createElement('div');
+  el.className = `toast-item ${type}`;
+  const icons = {success:'✅',info:'ℹ️',error:'❌'};
+  el.innerHTML = `${icons[type]||''} ${msg}`;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(40px)'; el.style.transition='all .3s'; setTimeout(()=>el.remove(),300); },3000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GSAP ANIMATIONS
+// ═══════════════════════════════════════════════════════════════
+gsap.registerPlugin(ScrollTrigger);
+</script>
+</body>
+</html>
